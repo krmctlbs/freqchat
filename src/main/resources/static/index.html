@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FreqChat Test</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #111;
+        color: #eee;
+        margin: 0;
+        padding: 16px;
+    }
+    .container {
+        display: flex;
+        gap: 16px;
+    }
+    .left-column {
+        flex: 3;
+    }
+    .right-column {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .panel {
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 10px;
+        background: #181818;
+    }
+    #chat {
+        border: 1px solid #444;
+        height: 300px;
+        overflow-y: auto;
+        padding: 10px;
+        margin-bottom: 10px;
+        background: #181818;
+    }
+    input, button {
+        padding: 6px;
+        margin: 4px 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    #users {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    #users li {
+        margin-bottom: 4px;
+    }
+    .user-self {
+        color: #4caf50;
+        font-weight: bold;
+    }
+    .user-other {
+        color: #ff5252;
+    }
+    .msg-self {
+        color: #4caf50;
+    }
+    .msg-other {
+        color: #ff5252;
+    }
+    .freq-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .freq-scale {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .freq-ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: #aaa;
+    }
+    #freqSlider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #ff6a00, #ffd500);
+        outline: none;
+    }
+    #freqSlider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #ff6a00;
+        box-shadow: 0 0 4px rgba(0,0,0,0.6);
+        cursor: pointer;
+    }
+    #freqSlider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #ff6a00;
+        box-shadow: 0 0 4px rgba(0,0,0,0.6);
+        cursor: pointer;
+    }
+    .freq-display {
+        font-size: 18px;
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+    .freq-input-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    #freqInput {
+        width: 100%;
+        padding: 4px 6px;
+        background: #111;
+        border: 1px solid #444;
+        color: #eee;
+        border-radius: 4px;
+        font-family: inherit;
+    }
+</style>
+</head>
+<body>
+
+<h2>FreqChat WebSocket Test</h2>
+
+<div class="container">
+    <div class="left-column">
+        <div id="chat"></div>
+
+        <input id="msg" placeholder="message">
+        <button onclick="sendMsg()">Send</button>
+    </div>
+
+    <div class="right-column">
+        <div class="panel">
+            <h3>Frequency</h3>
+            <div class="freq-wrapper">
+                <div class="freq-scale">
+                    <input id="freqSlider" type="range" min="870" max="1080" step="1" value="975">
+                    <div class="freq-ticks">
+                        <span>87.0</span>
+                        <span>95.0</span>
+                        <span>101.0</span>
+                        <span>108.0</span>
+                    </div>
+                </div>
+                <div class="freq-display">
+                    <span id="freqLabel">97.5</span> MHz
+                </div>
+                <div class="freq-input-row">
+                    <input id="freqInput" placeholder="e.g. 101.5">
+                    <button onclick="join()">Tune & Join</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Users</h3>
+            <ul id="users"></ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    let socket = null;
+    let selfUser = null;
+    const chat = document.getElementById("chat");
+    const usersEl = document.getElementById("users");
+    const freqSlider = document.getElementById("freqSlider");
+    const freqLabel = document.getElementById("freqLabel");
+    const freqInput = document.getElementById("freqInput");
+    const msgInput = document.getElementById("msg");
+
+    freqLabel.textContent = (parseInt(freqSlider.value) / 10).toFixed(1);
+    freqInput.value = freqLabel.textContent;
+
+    function setFrequencyFromSlider() {
+        const val = (parseInt(freqSlider.value) / 10).toFixed(1);
+        freqLabel.textContent = val;
+        freqInput.value = val;
+    }
+
+    function sanitizeFrequencyInput() {
+        let raw = freqInput.value.trim().replace(",", ".");
+        // harf vs. her şeyi temizle, sadece rakam ve nokta kalsın
+        raw = raw.replace(/[^0-9.]/g, "");
+        // birden fazla nokta varsa, ilkini tut kalanı sil
+        const firstDot = raw.indexOf(".");
+        if (firstDot !== -1) {
+            const before = raw.slice(0, firstDot + 1);
+            let after = raw.slice(firstDot + 1).replace(/\./g, "");
+            // ondalık kısmı 1 haneyle sınırla
+            if (after.length > 1) {
+                after = after.slice(0, 1);
+            }
+            raw = before + after;
+        } else {
+            // nokta yoksa: en fazla 3 hane tut ve 87–108 aralığında tut
+            if (raw.length > 3) {
+                raw = raw.slice(0, 3);
+            }
+            const num = parseFloat(raw);
+            if (!isNaN(num)) {
+                if (num > 108) {
+                    raw = "108";
+                } else if (raw.length >= 2 && num < 87) {
+                    // iki hane ve üzeri girildiyse 87'nin altına düşmesine izin verme
+                    raw = "87";
+                }
+            }
+        }
+        freqInput.value = raw;
+    }
+
+    function setFrequencyFromInput() {
+        sanitizeFrequencyInput();
+        let raw = freqInput.value.trim();
+        if (!raw) return;
+
+        let num = parseFloat(raw);
+        if (isNaN(num)) {
+            freqInput.value = freqLabel.textContent;
+            return;
+        }
+        if (num < 87.0) num = 87.0;
+        if (num > 108.0) num = 108.0;
+
+        // tek ondalık haneye yuvarla
+        const fixed = num.toFixed(1);
+        freqLabel.textContent = fixed;
+        freqInput.value = fixed;
+
+        const sliderVal = Math.round(num * 10);
+        freqSlider.value = String(sliderVal);
+    }
+
+    freqSlider.addEventListener("input", setFrequencyFromSlider);
+    freqInput.addEventListener("input", sanitizeFrequencyInput);
+    freqInput.addEventListener("change", setFrequencyFromInput);
+    freqInput.addEventListener("blur", setFrequencyFromInput);
+
+    function join() {
+        // input öncelikli, boşsa slider'dan; önce normalize et
+        setFrequencyFromInput();
+        let freq = freqInput.value.trim();
+        if (!freq) {
+            freq = freqLabel.textContent;
+        }
+
+        // socket açıksa sadece yeni JOIN gönder (freq switch)
+        if (socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({
+                type: "JOIN",
+                frequency: freq
+            }));
+            return;
+        }
+
+        // değilse yeni bağlantı aç
+        socket = new WebSocket("ws://localhost:8080/ws/chat");
+
+        socket.onopen = () => {
+            socket.send(JSON.stringify({
+                type: "JOIN",
+                frequency: freq
+            }));
+        };
+
+        socket.onmessage = (e) => {
+            const msg = JSON.parse(e.data);
+
+            if (msg.type === "MSG") {
+                const cssClass = msg.user === selfUser ? "msg-self" : "msg-other";
+                chat.innerHTML += `<div class="${cssClass}"><b>${msg.user}</b>: ${msg.content}</div>`;
+            }
+
+            if (msg.type === "SYSTEM") {
+                chat.innerHTML += `<i>${msg.content}</i><br>`;
+            }
+
+            if (msg.type === "SELF") {
+                selfUser = msg.user;
+            }
+
+            if (msg.type === "USERS") {
+                renderUsers(msg.users || []);
+            }
+
+            chat.scrollTop = chat.scrollHeight;
+        };
+
+        socket.onclose = () => {
+            chat.innerHTML += `<i>Disconnected</i><br>`;
+            usersEl.innerHTML = "";
+            selfUser = null;
+        };
+    }
+
+    function sendMsg() {
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+        const text = document.getElementById("msg").value;
+        if (!text || text.trim().length === 0) {
+            return;
+        }
+
+        socket.send(JSON.stringify({
+            type: "MSG",
+            content: text
+        }));
+
+        document.getElementById("msg").value = "";
+    }
+
+    function renderUsers(list) {
+        usersEl.innerHTML = "";
+        // kendimizi en üste al
+        const sorted = [...list].sort((a, b) => {
+            if (a === selfUser) return -1;
+            if (b === selfUser) return 1;
+            return a.localeCompare(b);
+        });
+        sorted.forEach(u => {
+            const li = document.createElement("li");
+            if (u === selfUser) {
+                li.className = "user-self";
+            } else {
+                li.className = "user-other";
+            }
+            li.textContent = u;
+            usersEl.appendChild(li);
+        });
+    }
+
+    msgInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            sendMsg();
+        }
+    });
+</script>
+
+</body>
+</html>

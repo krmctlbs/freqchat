@@ -1,0 +1,49 @@
+package io.github.kerimcatalbas.freqchat.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.data.redis.listener.RedisMessageListenerContainer;
+import org.springframework.beans.factory.annotation.Value;
+
+@Configuration
+public class RedisConfig {
+
+	@Bean
+	public RedisConnectionFactory redisConnectionFactory(
+			@Value("${spring.redis.host:localhost}") String host,
+			@Value("${spring.redis.port:6379}") int port
+	) {
+		RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
+		config.setHostName(host);
+		config.setPort(port);
+		return new LettuceConnectionFactory(config);
+	}
+
+	@Bean
+	public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory connectionFactory) {
+		return new StringRedisTemplate(connectionFactory);
+	}
+
+	@Bean
+	public RedisMessageListenerContainer redisMessageListenerContainer(
+			RedisConnectionFactory connectionFactory
+	) {
+		RedisMessageListenerContainer container = new RedisMessageListenerContainer();
+		container.setConnectionFactory(connectionFactory);
+		return container;
+	}
+
+	@Bean
+	public ChannelTopic chatTopic() {
+		// Tüm frekans mesajlarını tek bir topic'te toplayacağız,
+		// payload içinde frequency bilgisini zaten taşıyoruz.
+		return new ChannelTopic("freqchat:messages");
+	}
+}
+
+
