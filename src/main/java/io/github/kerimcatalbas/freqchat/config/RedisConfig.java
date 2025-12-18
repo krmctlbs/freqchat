@@ -1,5 +1,6 @@
 package io.github.kerimcatalbas.freqchat.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -8,7 +9,6 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
-import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 public class RedisConfig {
@@ -16,11 +16,19 @@ public class RedisConfig {
 	@Bean
 	public RedisConnectionFactory redisConnectionFactory(
 			@Value("${spring.redis.host:localhost}") String host,
-			@Value("${spring.redis.port:6379}") int port
+			@Value("${spring.redis.port:6379}") int port,
+			@Value("${spring.redis.username:}") String username,
+			@Value("${spring.redis.password:}") String password
 	) {
 		RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
 		config.setHostName(host);
 		config.setPort(port);
+		if (username != null && !username.isBlank()) {
+			config.setUsername(username);
+		}
+		if (password != null && !password.isBlank()) {
+			config.setPassword(password);
+		}
 		return new LettuceConnectionFactory(config);
 	}
 
