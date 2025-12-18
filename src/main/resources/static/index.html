@@ -269,7 +269,9 @@
         }
 
         // değilse yeni bağlantı aç
-        socket = new WebSocket("ws://localhost:8080/ws/chat");
+        const wsProto = window.location.protocol === "https:" ? "wss" : "ws";
+        const wsHost = window.location.host; // hem localhost:8080 hem prod domain
+        socket = new WebSocket(wsProto + "://" + wsHost + "/ws/chat");
 
         socket.onopen = () => {
             socket.send(JSON.stringify({
