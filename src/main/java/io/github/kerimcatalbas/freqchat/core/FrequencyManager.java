@@ -19,7 +19,7 @@ public class FrequencyManager {
 	private final StringRedisTemplate redisTemplate;
 	private final ChannelTopic chatTopic;
 
-	// frequency -> sessions (local, sadece bu instance'taki WS bağlantıları)
+	// frequency -> sessions (local, only WebSocket connections in this instance)
 	private final Map<String, Set<WebSocketSession>> frequencies = new ConcurrentHashMap<>();
 
 	// session -> username
@@ -54,7 +54,7 @@ public class FrequencyManager {
     }
 
     public void broadcast(String freq, ChatMessage message) {
-		// Mesajı JSON'a çevirip Redis'e publish et
+		// Convert message to JSON and publish to Redis
 		try {
 			String json = mapper.writeValueAsString(message);
 			redisTemplate.convertAndSend(chatTopic.getTopic(), json);
@@ -69,10 +69,10 @@ public class FrequencyManager {
 
         if (freq == null || username == null) return;
 
-        // önce herkes (ayrılan dahil) için SYSTEM left + USERS güncellemesi gönder
+        // First, send SYSTEM left + USERS update to everyone (including the one leaving)
 		broadcastSystem(freq, username + " left " + freq);
 
-		// frequency user list'ten çıkar
+		// Remove from frequency user list
 		Set<String> userSet = frequencyUsers.get(freq);
 		if (userSet != null) {
 			userSet.remove(username);
@@ -82,7 +82,7 @@ public class FrequencyManager {
 		}
 		broadcastUsers(freq);
 
-		// en son session listelerini temizle
+		// Finally, clean up session lists
 		Set<WebSocketSession> sessions = frequencies.get(freq);
 		if (sessions != null) {
 			sessions.remove(session);
@@ -126,7 +126,7 @@ public class FrequencyManager {
         return sessionFrequencies.get(session);
     }
 
-	// Redis subscriber'ın kullanabilmesi için local session set'ini expose ediyoruz
+	// Expose local session set for Redis subscriber to use
 	public Set<WebSocketSession> getLocalSessions(String freq) {
 		return frequencies.get(freq);
 	}

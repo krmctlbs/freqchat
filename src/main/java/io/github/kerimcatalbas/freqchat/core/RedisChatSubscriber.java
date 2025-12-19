@@ -13,16 +13,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
- * Redis'ten gelen chat mesajlarını dinler ve
- * bu instance'taki ilgili frekanstaki WS session'larına iletir.
+ * Listens to chat messages from Redis and
+ * forwards them to relevant frequency WS sessions in this instance.
  */
 @Component
 public class RedisChatSubscriber implements MessageListener {
 
 	private final ObjectMapper mapper = new ObjectMapper();
 
-	// FrequencyManager içindeki local map'lere erişmemiz gerekiyor.
-	// Basit çözüm: FrequencyManager'ı enjekte edip public helper metodları kullanmak.
+	// We need access to local maps inside FrequencyManager.
+	// Simple solution: inject FrequencyManager and use public helper methods.
 	private final FrequencyManager frequencyManager;
 
 	public RedisChatSubscriber(
@@ -31,7 +31,7 @@ public class RedisChatSubscriber implements MessageListener {
 			FrequencyManager frequencyManager
 	) {
 		this.frequencyManager = frequencyManager;
-		// Bu subscriber'ı topic'e register et
+		// Register this subscriber to the topic
 		container.addMessageListener(this, chatTopic);
 	}
 
@@ -45,7 +45,7 @@ public class RedisChatSubscriber implements MessageListener {
 				return;
 			}
 
-			// ilgili frekanstaki local WS session'larına gönder
+			// Send to local WS sessions on the relevant frequency
 			Set<WebSocketSession> sessions = frequencyManager.getLocalSessions(freq);
 			if (sessions == null) return;
 

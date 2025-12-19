@@ -31,12 +31,12 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 	private static final int MAX_MSG_PER_SECOND = 3;
 	private static final long WINDOW_MS = 1000L;
 
-	// moderation: user -> mute bitiş zamanı (ms)
+	// moderation: user -> mute end time (ms)
 	private final Map<String, Long> mutedUntil = new ConcurrentHashMap<>();
 	private static final long MUTE_DURATION_MS = 10_000L;
 
-	// Basit keyword/regex listesi (Türkçe + İngilizce yaygın küfürler)
-	// Not: Prod ortamda bu listeyi config'ten beslemek daha doğru olur.
+	// Simple keyword/regex list (Turkish + English common profanity)
+	// Note: In production, it would be better to feed this list from config.
 	private final List<Pattern> bannedPatterns = List.of(
 			// English
 			Pattern.compile("\\bass\\b", Pattern.CASE_INSENSITIVE),
@@ -51,16 +51,16 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 			Pattern.compile("\\bdick\\b", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("\\bcock\\b", Pattern.CASE_INSENSITIVE),
 
-			// Turkish (çeşitli varyasyonlar)
+			// Turkish (various variations)
 			Pattern.compile("\\bamk\\b", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("\\baq\\b", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("orospu", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("piç", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("s\\s*k\\s*i\\s*m", Pattern.CASE_INSENSITIVE), // s*k*m varyasyonları
+			Pattern.compile("s\\s*k\\s*i\\s*m", Pattern.CASE_INSENSITIVE), // s*k*m variations
 			Pattern.compile("sikerim", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("siktir", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("yarrak", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("gavur", Pattern.CASE_INSENSITIVE), // isteğe göre kaldırılabilir
+			Pattern.compile("gavur", Pattern.CASE_INSENSITIVE), // can be removed if desired
 			Pattern.compile("salak", Pattern.CASE_INSENSITIVE),
 			Pattern.compile("aptal", Pattern.CASE_INSENSITIVE)
 	);
@@ -87,7 +87,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void handleJoin(WebSocketSession session, ChatMessage msg) throws Exception {
-		// mevcut kullanıcıyı al (varsa)
+		// Get existing user (if any)
 		SessionUser existing =
 				(SessionUser) session.getAttributes().get("user");
 
@@ -101,16 +101,16 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 			}
 		}
 
-		// frequency validation: boş veya null ise join etme
+		// frequency validation: don't join if empty or null
 		String freq = msg.getFrequency();
 		if (freq == null || freq.isBlank()) {
 			return;
 		}
 
-		// mevcut frekansı al (freq switch için)
+		// Get current frequency (for freq switch)
 		String currentFreq = frequencyManager.getFrequency(session);
 
-		// session'a user'ı set et (ilk join'de)
+		// Set user to session (on first join)
 		if (existing == null) {
 			SessionUser user = new SessionUser(
 					session.getId(),
@@ -119,12 +119,12 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 			session.getAttributes().put("user", user);
 		}
 
-		// eğer zaten bu frekanstaysak, hiçbir şey yapma
+		// If already on this frequency, do nothing
 		if (currentFreq != null && currentFreq.equals(freq)) {
 			return;
 		}
 
-		// önce SELF gönder → client selfUser'ı set etsin (her join/switch'te)
+		// First send SELF → client sets selfUser (on every join/switch)
 		ChatMessage selfMsg = new ChatMessage();
 		selfMsg.setType(MessageType.SELF);
 		selfMsg.setUser(username);
@@ -134,12 +134,12 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 		String json = mapper.writeValueAsString(selfMsg);
 		session.sendMessage(new TextMessage(json));
 
-		// eğer başka bir frekanstaysak önce oradan çık
+		// If on another frequency, leave it first
 		if (currentFreq != null && !currentFreq.equals(freq)) {
 			frequencyManager.removeSession(session);
 		}
 
-		// yeni frekansa join → SYSTEM + USERS broadcast edilsin
+		// Join new frequency → SYSTEM + USERS will be broadcast
 		frequencyManager.joinFrequency(freq, session, username);
     }
 
@@ -157,7 +157,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         String sessionId = session.getId();
         long now = System.currentTimeMillis();
 
-        // moderation: mute kontrolü
+        // moderation: mute check
         Long muteEnd = mutedUntil.get(sessionId);
         if (muteEnd != null) {
             if (now < muteEnd) {
@@ -174,7 +174,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             }
         }
 
-        // moderation: boş mesaj + keyword / regex filtresi
+        // moderation: empty message + keyword / regex filter
         String content = msg.getContent();
         if (content == null || content.trim().isEmpty()) {
             return;
@@ -195,15 +195,15 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             }
         }
 
-        // rate limiting: user başına saniyede max 3 mesaj
+        // rate limiting: max 3 messages per second per user
         Deque<Long> times = messageTimestamps.computeIfAbsent(sessionId, k -> new ArrayDeque<>());
         synchronized (times) {
-            // eski timestamp'leri temizle
+            // clean old timestamps
             while (!times.isEmpty() && now - times.peekFirst() > WINDOW_MS) {
                 times.pollFirst();
             }
             if (times.size() >= MAX_MSG_PER_SECOND) {
-                // sadece bu kullanıcıya SYSTEM: Slow down gönder
+                // send SYSTEM: Slow down only to this user
                 ChatMessage slow = new ChatMessage();
                 slow.setType(MessageType.SYSTEM);
                 slow.setContent("Slow down");
@@ -215,7 +215,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             times.addLast(now);
         }
 
-        // 🔴 KRİTİK: user + frequency + timestamp set et
+        // CRITICAL: set user + frequency + timestamp
         msg.setUser(user.getName());
         String frequency = frequencyManager.getFrequency(session);
         msg.setFrequency(frequency);

@@ -48,8 +48,8 @@ public class RedisConfig {
 
 	@Bean
 	public ChannelTopic chatTopic() {
-		// Tüm frekans mesajlarını tek bir topic'te toplayacağız,
-		// payload içinde frequency bilgisini zaten taşıyoruz.
+		// We'll collect all frequency messages in a single topic,
+		// the payload already carries the frequency information.
 		return new ChannelTopic("freqchat:messages");
 	}
 }
