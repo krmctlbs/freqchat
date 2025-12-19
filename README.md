@@ -51,8 +51,12 @@ docker-compose up -d
 2. Access the application:
 ```
 http://localhost:8080
-with multiple devices in same network:
-http://yourIpv4address:8080
+
+-With multiple devices in same network:
+    http://yourIpv4address:8080
+
+-Testing with global link(temprorary link - not permanent):
+    https://freqchat-production.up.railway.app/
 ```
 
 3. To update after code changes:
@@ -83,14 +87,14 @@ spring.redis.host=localhost
 - Redis (for multi-instance support)
 
 ### Build
-
+```bash
 ./mvnw clean package
-
+```
 
 ### Run
-
+```bash
 ./mvnw spring-boot:run
-
+```
 
 ## License
 
