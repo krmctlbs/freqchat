@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.util.ArrayList;
@@ -137,5 +138,29 @@ public class FrequencyManager {
 	// Expose local session set for Redis subscriber to use
 	public Set<WebSocketSession> getLocalSessions(String freq) {
 		return frequencies.get(freq);
+	}
+
+	/**
+	 * Sends the current user list directly to a specific session.
+	 * Used when a user joins to ensure they get the user list immediately.
+	 */
+	public void sendUsersToSession(String freq, WebSocketSession session) {
+		Set<String> userSet = frequencyUsers.get(freq);
+		if (userSet == null) return;
+
+		List<String> list = new ArrayList<>(userSet);
+
+		ChatMessage msg = new ChatMessage();
+		msg.setType(MessageType.USERS);
+		msg.setFrequency(freq);
+		msg.setUsers(list);
+		msg.setTimestamp(System.currentTimeMillis());
+
+		try {
+			String json = mapper.writeValueAsString(msg);
+			session.sendMessage(new TextMessage(json));
+		} catch (Exception e) {
+			logger.error("Error sending users list to session", e);
+		}
 	}
 }

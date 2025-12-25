@@ -178,6 +178,9 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
 		// Join new frequency → SYSTEM + USERS will be broadcast
 		frequencyManager.joinFrequency(freq, session, username);
+		
+		// Send user list directly to the newly joined session
+		frequencyManager.sendUsersToSession(freq, session);
     }
 
 

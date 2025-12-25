@@ -3,47 +3,154 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FreqChat Test</title>
+    <title>FreqChat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+    * {
+        box-sizing: border-box;
+    }
     body {
-        font-family: Arial, sans-serif;
-        background: #111;
-        color: #eee;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+        color: #e0e0e0;
         margin: 0;
-        padding: 16px;
+        padding: 20px;
+        min-height: 100vh;
+        line-height: 1.6;
+    }
+    h2 {
+        margin: 0 0 24px 0;
+        font-size: 28px;
+        font-weight: 700;
+        background: linear-gradient(135deg, #ff6a00, #ffd500);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -0.5px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
     .container {
         display: flex;
-        gap: 16px;
+        gap: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
     }
     .left-column {
         flex: 3;
+        display: flex;
+        flex-direction: column;
     }
     .right-column {
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 16px;
     }
     .panel {
-        border: 1px solid #444;
-        border-radius: 8px;
-        padding: 10px;
-        background: #181818;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .panel:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    }
+    .panel h3 {
+        margin: 0 0 16px 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #fff;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-size: 13px;
     }
     #chat {
-        border: 1px solid #444;
-        height: 300px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        height: 400px;
         overflow-y: auto;
-        padding: 10px;
-        margin-bottom: 10px;
-        background: #181818;
+        padding: 20px;
+        margin-bottom: 16px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 16px;
+        backdrop-filter: blur(10px);
     }
-    input, button {
-        padding: 6px;
-        margin: 4px 0;
-        width: 100%;
-        box-sizing: border-box;
+    #chat::-webkit-scrollbar {
+        width: 8px;
+    }
+    #chat::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+    }
+    #chat::-webkit-scrollbar-thumb {
+        background: rgba(255, 106, 0, 0.5);
+        border-radius: 4px;
+    }
+    #chat::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 106, 0, 0.7);
+    }
+    .message {
+        margin-bottom: 16px;
+        animation: slideIn 0.3s ease-out;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .message-bubble {
+        max-width: 75%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        word-wrap: break-word;
+        position: relative;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+    .message-bubble.self {
+        background: linear-gradient(135deg, #ff6a00, #ffd500);
+        color: #111;
+        margin-left: auto;
+        border-bottom-right-radius: 4px;
+    }
+    .message-bubble.other {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        border-bottom-left-radius: 4px;
+    }
+    .message-username {
+        font-weight: 600;
+        font-size: 13px;
+        margin-bottom: 4px;
+        opacity: 0.9;
+    }
+    .message-content {
+        font-size: 15px;
+        line-height: 1.5;
+    }
+    .system-message {
+        text-align: center;
+        color: #aaa;
+        font-style: italic;
+        font-size: 13px;
+        margin: 12px 0;
+        padding: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 8px;
     }
     #users {
         list-style: none;
@@ -51,78 +158,117 @@
         margin: 0;
     }
     #users li {
-        margin-bottom: 4px;
+        margin-bottom: 8px;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+        font-size: 14px;
+    }
+    #users li:hover {
+        background: rgba(255, 255, 255, 0.08);
+        transform: translateX(4px);
     }
     .user-self {
         color: #4caf50;
-        font-weight: bold;
+        font-weight: 600;
+        border-color: rgba(76, 175, 80, 0.3);
+        background: rgba(76, 175, 80, 0.1);
     }
     .user-other {
         color: #ff5252;
     }
-    .msg-self {
-        color: #4caf50;
+    .connection-status {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+        background: #666;
     }
-    .msg-other {
-        color: #ff5252;
+    .connection-status.connected {
+        background: #4caf50;
+        box-shadow: 0 0 8px rgba(76, 175, 80, 0.6);
+    }
+    .connection-status.disconnected {
+        background: #ff5252;
     }
     .freq-wrapper {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 16px;
     }
     .freq-scale {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 8px;
     }
     .freq-ticks {
         display: flex;
         justify-content: space-between;
-        font-size: 10px;
+        font-size: 11px;
         color: #aaa;
+        font-weight: 500;
     }
     #freqSlider {
         -webkit-appearance: none;
         appearance: none;
         width: 100%;
-        height: 6px;
-        border-radius: 3px;
+        height: 8px;
+        border-radius: 4px;
         background: linear-gradient(90deg, #ff6a00, #ffd500);
         outline: none;
+        transition: opacity 0.2s ease;
     }
     #freqSlider:disabled {
-        opacity: 0.5;
+        opacity: 0.4;
         cursor: not-allowed;
     }
     #freqSlider::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        width: 16px;
-        height: 16px;
+        width: 20px;
+        height: 20px;
         border-radius: 50%;
         background: #fff;
-        border: 2px solid #ff6a00;
-        box-shadow: 0 0 4px rgba(0,0,0,0.6);
+        border: 3px solid #ff6a00;
+        box-shadow: 0 2px 8px rgba(255, 106, 0, 0.5);
         cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    #freqSlider::-webkit-slider-thumb:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(255, 106, 0, 0.7);
     }
     #freqSlider::-moz-range-thumb {
-        width: 16px;
-        height: 16px;
+        width: 20px;
+        height: 20px;
         border-radius: 50%;
         background: #fff;
-        border: 2px solid #ff6a00;
-        box-shadow: 0 0 4px rgba(0,0,0,0.6);
+        border: 3px solid #ff6a00;
+        box-shadow: 0 2px 8px rgba(255, 106, 0, 0.5);
         cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    #freqSlider::-moz-range-thumb:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(255, 106, 0, 0.7);
     }
     .freq-display {
-        font-size: 18px;
-        font-weight: bold;
-        letter-spacing: 1px;
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-align: center;
+        background: linear-gradient(135deg, #ff6a00, #ffd500);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        padding: 8px 0;
     }
     .freq-input-row {
         display: flex;
-        gap: 8px;
+        gap: 12px;
         align-items: center;
     }
     .freq-input-row input {
@@ -130,107 +276,144 @@
     }
     #freqInput {
         flex: 1;
-        padding: 8px 10px;
-        background: #111;
-        border: 1px solid #444;
-        color: #eee;
-        border-radius: 4px;
+        padding: 12px 16px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #fff;
+        border-radius: 10px;
         font-family: inherit;
         font-size: 15px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    #freqInput:focus {
+        outline: none;
+        border-color: #ff6a00;
+        box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.2);
+        background: rgba(0, 0, 0, 0.4);
     }
     #freqInput:disabled {
         opacity: 0.5;
         cursor: not-allowed;
-        background: #0a0a0a;
+        background: rgba(0, 0, 0, 0.2);
     }
     #joinLeaveBtn {
         width: 120px;
-        padding: 10px;
-        border-radius: 8px;
+        padding: 12px 20px;
+        border-radius: 10px;
         border: none;
         font-weight: 600;
+        font-size: 14px;
         cursor: pointer;
         transition: all 0.2s ease;
         background: linear-gradient(135deg, #ff6a00, #ffd500);
         color: #111;
         flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(255, 106, 0, 0.3);
     }
     #joinLeaveBtn:hover {
-        box-shadow: 0 0 8px rgba(255,106,0,0.6);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(255, 106, 0, 0.4);
+    }
+    #joinLeaveBtn:active {
+        transform: translateY(0);
     }
     #joinLeaveBtn.leave {
         background: linear-gradient(135deg, #ff5252, #d32f2f);
         color: #fff;
+        box-shadow: 0 4px 12px rgba(255, 82, 82, 0.3);
     }
     #joinLeaveBtn.leave:hover {
-        box-shadow: 0 0 8px rgba(255,82,82,0.6);
+        box-shadow: 0 6px 16px rgba(255, 82, 82, 0.4);
     }
     .message-row {
         display: flex;
-        gap: 8px;
-        margin-top: 8px;
+        gap: 12px;
+        margin-top: 0;
     }
     .message-row input#msg {
         flex: 1;
         height: 56px;
-        border-radius: 8px;
-        border: 1px solid #444;
-        padding: 0 14px;
-        background: #111;
-        color: #eee;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 0 18px;
+        background: rgba(0, 0, 0, 0.3);
+        color: #fff;
         font-size: 15px;
+        font-family: inherit;
         outline: none;
+        transition: all 0.2s ease;
+    }
+    .message-row input#msg::placeholder {
+        color: #888;
     }
     .message-row input#msg:focus {
         border-color: #ff6a00;
-        box-shadow: 0 0 0 1px rgba(255,106,0,0.4);
+        box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.2);
+        background: rgba(0, 0, 0, 0.4);
+    }
+    .message-row input#msg:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        background: rgba(0, 0, 0, 0.2);
     }
     .message-row button {
         width: 96px;
         height: 56px;
-        border-radius: 8px;
+        border-radius: 12px;
         border: none;
         background: linear-gradient(135deg, #ff6a00, #ffd500);
         color: #111;
         font-weight: 600;
+        font-size: 15px;
         cursor: pointer;
-        transition: transform 0.05s ease, box-shadow 0.05s ease;
+        transition: all 0.2s ease;
         flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(255, 106, 0, 0.3);
     }
     .message-row button:hover {
-        box-shadow: 0 0 8px rgba(255,106,0,0.6);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(255, 106, 0, 0.4);
     }
     .message-row button:active {
-        transform: translateY(1px);
-        box-shadow: none;
+        transform: translateY(0);
+    }
+    .message-row button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
     }
 
     /* Mobile responsive */
     @media (max-width: 768px) {
         body {
-            padding: 12px;
+            padding: 16px;
             font-size: 16px;
         }
         h2 {
-            font-size: 20px;
+            font-size: 24px;
             margin-top: 0;
+            margin-bottom: 20px;
         }
-        h3 {
-            font-size: 18px;
-            margin-top: 0;
+        .panel h3 {
+            font-size: 12px;
         }
         .container {
             flex-direction: column;
-            gap: 12px;
+            gap: 16px;
         }
         .left-column, .right-column {
             width: 100%;
             flex: none;
         }
         #chat {
-            height: 35vh;
-            min-height: 200px;
+            height: 40vh;
+            min-height: 250px;
             font-size: 15px;
+            padding: 16px;
+        }
+        .message-bubble {
+            max-width: 85%;
         }
         .right-column {
             flex-direction: row;
@@ -247,7 +430,7 @@
             gap: 10px;
         }
         .freq-display {
-            font-size: 18px;
+            font-size: 28px;
         }
         .freq-ticks {
             font-size: 10px;
@@ -256,20 +439,20 @@
             height: 8px;
         }
         #freqSlider::-webkit-slider-thumb {
-            width: 24px;
-            height: 24px;
+            width: 22px;
+            height: 22px;
         }
         #freqSlider::-moz-range-thumb {
-            width: 24px;
-            height: 24px;
+            width: 22px;
+            height: 22px;
         }
         #freqInput {
-            padding: 8px 10px;
+            padding: 12px 16px;
             font-size: 16px;
         }
         .freq-input-row {
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
         }
         .freq-input-row input {
             width: 100%;
@@ -289,75 +472,80 @@
             height: 52px;
             font-size: 16px;
             padding: 0 14px;
+            min-width: 0;
         }
         .message-row button {
-            width: 100px;
+            width: 80px;
             height: 52px;
-            font-size: 16px;
+            font-size: 14px;
             flex-shrink: 0;
-        }
-        input, button {
-            font-size: 16px;
-            padding: 10px;
-        }
-        #users {
-            font-size: 12px;
-            margin: 0;
-            padding: 0;
+            padding: 0 8px;
         }
         #users li {
-            padding: 4px 0;
-            font-size: 12px;
-        }
-        .right-column h3 {
-            font-size: 14px;
-            margin-top: 0;
-            margin-bottom: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
         }
     }
     
     /* Extra small mobile devices */
     @media (max-width: 480px) {
         body {
-            padding: 8px;
+            padding: 12px;
         }
         h2 {
-            font-size: 18px;
-        }
-        h3 {
-            font-size: 16px;
+            font-size: 20px;
         }
         #chat {
-            height: 30vh;
-            min-height: 180px;
+            height: 35vh;
+            min-height: 200px;
             font-size: 14px;
-            padding: 8px;
+            padding: 12px;
         }
         .right-column {
             flex-direction: row;
-            gap: 8px;
+            gap: 10px;
         }
         .right-column .panel {
-            padding: 10px;
+            padding: 14px;
         }
         .freq-display {
-            font-size: 16px;
-        }
-        #users {
-            font-size: 11px;
+            font-size: 24px;
         }
         #users li {
-            padding: 3px 0;
+            padding: 8px 12px;
+            font-size: 12px;
         }
-        .right-column h3 {
+        .message-row {
+            gap: 6px;
+        }
+        .message-row input#msg {
+            padding: 0 12px;
+            font-size: 15px;
+        }
+        .message-row button {
+            width: 70px;
             font-size: 13px;
+            padding: 0 6px;
+        }
+        .message-bubble {
+            max-width: 90%;
+            padding: 10px 14px;
+        }
+        .message-username {
+            font-size: 12px;
+        }
+        .message-content {
+            font-size: 14px;
         }
     }
 </style>
 </head>
 <body>
 
-<h2>FreqChat WebSocket Test</h2>
+<h2>
+    <span class="connection-status" id="connectionStatus"></span>
+    FreqChat
+</h2>
 
 <div class="container">
     <div class="left-column">
@@ -374,7 +562,7 @@
             <h3>Frequency</h3>
             <div class="freq-wrapper">
                 <div class="freq-scale">
-                    <input id="freqSlider" type="range" min="870" max="1080" step="1" value="975">
+                    <label for="freqSlider"><input id="freqSlider" type="range" min="870" max="1080" step="1" value="975"></label>
                     <div class="freq-ticks">
                         <span>87.0</span>
                         <span>95.0</span>
@@ -386,7 +574,7 @@
                     <span id="freqLabel">97.5</span> MHz
                 </div>
                 <div class="freq-input-row">
-                    <input id="freqInput" placeholder="e.g. 101.5">
+                    <label for="freqInput"><input id="freqInput" placeholder="e.g. 101.5"></label>
                     <button id="joinLeaveBtn" onclick="toggleJoinLeave()">Join</button>
                 </div>
             </div>
@@ -408,6 +596,21 @@
     const freqLabel = document.getElementById("freqLabel");
     const freqInput = document.getElementById("freqInput");
     const msgInput = document.getElementById("msg");
+    const connectionStatus = document.getElementById("connectionStatus");
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function updateConnectionStatus(connected) {
+        if (connected) {
+            connectionStatus.className = "connection-status connected";
+        } else {
+            connectionStatus.className = "connection-status disconnected";
+        }
+    }
 
     freqLabel.textContent = (parseInt(freqSlider.value) / 10).toFixed(1);
     freqInput.value = freqLabel.textContent;
@@ -418,22 +621,21 @@
         freqInput.value = val;
     }
 
+    //frequency input controller
     function sanitizeFrequencyInput() {
         let raw = freqInput.value.trim().replace(",", ".");
-        // harf vs. her şeyi temizle, sadece rakam ve nokta kalsın
         raw = raw.replace(/[^0-9.]/g, "");
-        // birden fazla nokta varsa, ilkini tut kalanı sil
         const firstDot = raw.indexOf(".");
+
         if (firstDot !== -1) {
             const before = raw.slice(0, firstDot + 1);
             let after = raw.slice(firstDot + 1).replace(/\./g, "");
-            // ondalık kısmı 1 haneyle sınırla
+
             if (after.length > 1) {
                 after = after.slice(0, 1);
             }
             raw = before + after;
         } else {
-            // nokta yoksa: en fazla 4 hane tut (104 gibi sayılar için)
             if (raw.length > 4) {
                 raw = raw.slice(0, 4);
             }
@@ -454,7 +656,6 @@
         if (num < 87.0) num = 87.0;
         if (num > 108.0) num = 108.0;
 
-        // tek ondalık haneye yuvarla
         const fixed = num.toFixed(1);
         freqLabel.textContent = fixed;
         freqInput.value = fixed;
@@ -468,22 +669,25 @@
 
     function updateJoinLeaveButton() {
         const btn = document.getElementById("joinLeaveBtn");
+        const sendBtn = document.querySelector(".message-row button");
         if (isConnected && currentFrequency) {
             btn.textContent = "Leave";
             btn.className = "leave";
-            // Kanaldayken input ve slider'ı devre dışı bırak
             freqInput.disabled = true;
             freqSlider.disabled = true;
+            if (sendBtn) sendBtn.disabled = false;
+            if (msgInput) msgInput.disabled = false;
         } else {
             btn.textContent = "Join";
             btn.className = "";
-            // Kanalda değilken input ve slider'ı aktif et
             freqInput.disabled = false;
             freqSlider.disabled = false;
+            if (sendBtn) sendBtn.disabled = true;
+            if (msgInput) msgInput.disabled = true;
         }
     }
 
-    // Frequency değiştiğinde kontrol et
+
     freqSlider.addEventListener("input", () => {
         if (!isConnected) {
             setFrequencyFromSlider();
@@ -503,7 +707,6 @@
     });
 
     function toggleJoinLeave() {
-        // Eğer bağlıysa leave et
         if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
             socket.close();
             isConnected = false;
@@ -512,14 +715,12 @@
             return;
         }
 
-        // Değilse join et
         setFrequencyFromInput();
         let freq = freqInput.value.trim();
         if (!freq) {
             freq = freqLabel.textContent;
         }
 
-        // Yeni bağlantı aç
         const wsProto = window.location.protocol === "https:" ? "wss" : "ws";
         const wsHost = window.location.host;
         socket = new WebSocket(wsProto + "://" + wsHost + "/ws/chat");
@@ -532,18 +733,31 @@
             currentFrequency = freq;
             isConnected = true;
             updateJoinLeaveButton();
+            updateConnectionStatus(true);
         };
 
         socket.onmessage = (e) => {
             const msg = JSON.parse(e.data);
 
             if (msg.type === "MSG") {
-                const cssClass = msg.user === selfUser ? "msg-self" : "msg-other";
-                chat.innerHTML += `<div class="${cssClass}"><b>${msg.user}</b>: ${msg.content}</div>`;
+                const isSelf = msg.user === selfUser;
+                const bubbleClass = isSelf ? "self" : "other";
+                const messageDiv = document.createElement("div");
+                messageDiv.className = "message";
+                messageDiv.innerHTML = `
+                    <div class="message-bubble ${bubbleClass}">
+                        <div class="message-username">${escapeHtml(msg.user)}</div>
+                        <div class="message-content">${escapeHtml(msg.content)}</div>
+                    </div>
+                `;
+                chat.appendChild(messageDiv);
             }
 
             if (msg.type === "SYSTEM") {
-                chat.innerHTML += `<i>${msg.content}</i><br>`;
+                const systemDiv = document.createElement("div");
+                systemDiv.className = "system-message";
+                systemDiv.textContent = msg.content;
+                chat.appendChild(systemDiv);
             }
 
             if (msg.type === "SELF") {
@@ -558,17 +772,22 @@
         };
 
         socket.onclose = () => {
-            chat.innerHTML += `<i>Disconnected</i><br>`;
+            const systemDiv = document.createElement("div");
+            systemDiv.className = "system-message";
+            systemDiv.textContent = "Disconnected";
+            chat.appendChild(systemDiv);
             usersEl.innerHTML = "";
             selfUser = null;
             isConnected = false;
             currentFrequency = null;
             updateJoinLeaveButton();
+            updateConnectionStatus(false);
+            chat.scrollTop = chat.scrollHeight;
         };
     }
 
-    // İlk yüklemede buton durumunu ayarla
     updateJoinLeaveButton();
+    updateConnectionStatus(false);
 
     function sendMsg() {
         if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -585,17 +804,22 @@
         }));
 
         document.getElementById("msg").value = "";
+   
     }
 
     function renderUsers(list) {
+        if (!list || list.length === 0) {
+            usersEl.innerHTML = "";
+            return;
+        }
         usersEl.innerHTML = "";
-        // kendimizi en üste al
         const sorted = [...list].sort((a, b) => {
             if (a === selfUser) return -1;
             if (b === selfUser) return 1;
             return a.localeCompare(b);
         });
         sorted.forEach(u => {
+            if (!u) return; // Skip null/undefined users
             const li = document.createElement("li");
             if (u === selfUser) {
                 li.className = "user-self";
