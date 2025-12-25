@@ -1,6 +1,8 @@
 package io.github.kerimcatalbas.freqchat.core;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Component;
@@ -15,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class FrequencyManager {
 
+    private static final Logger logger = LoggerFactory.getLogger(FrequencyManager.class);
     private final ObjectMapper mapper = new ObjectMapper();
 	private final StringRedisTemplate redisTemplate;
 	private final ChannelTopic chatTopic;
@@ -53,13 +56,13 @@ public class FrequencyManager {
 		broadcastUsers(freq);
     }
 
-    public void broadcast(String freq, ChatMessage message) {
+    public void broadcast(ChatMessage message) {
 		// Convert message to JSON and publish to Redis
 		try {
 			String json = mapper.writeValueAsString(message);
 			redisTemplate.convertAndSend(chatTopic.getTopic(), json);
 		} catch (Exception e) {
-			e.printStackTrace();
+			logger.error("Error broadcasting message to Redis", e);
 		}
     }
 
@@ -100,7 +103,7 @@ public class FrequencyManager {
 		msg.setContent(content);
 		msg.setFrequency(freq);
 		msg.setTimestamp(System.currentTimeMillis());
-		broadcast(freq, msg);
+		broadcast(msg);
 	}
 
 	private void broadcastUsers(String freq) {
@@ -115,9 +118,14 @@ public class FrequencyManager {
 		msg.setUsers(list);
 		msg.setTimestamp(System.currentTimeMillis());
 
-		broadcast(freq, msg);
+		broadcast(msg);
 	}
 
+	/**
+	 * Gets the username for a given session.
+	 * May be used for future features or debugging.
+	 */
+	@SuppressWarnings("unused")
     public String getUsername(WebSocketSession session) {
         return users.get(session);
     }

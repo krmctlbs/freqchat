@@ -1,10 +1,13 @@
 package io.github.kerimcatalbas.freqchat.core;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -19,6 +22,7 @@ import java.util.Set;
 @Component
 public class RedisChatSubscriber implements MessageListener {
 
+	private static final Logger logger = LoggerFactory.getLogger(RedisChatSubscriber.class);
 	private final ObjectMapper mapper = new ObjectMapper();
 
 	// We need access to local maps inside FrequencyManager.
@@ -36,7 +40,7 @@ public class RedisChatSubscriber implements MessageListener {
 	}
 
 	@Override
-	public void onMessage(Message message, byte[] pattern) {
+	public void onMessage(@NonNull Message message, byte[] pattern) {
 		try {
 			String json = new String(message.getBody(), StandardCharsets.UTF_8);
 			ChatMessage chat = mapper.readValue(json, ChatMessage.class);
@@ -53,11 +57,11 @@ public class RedisChatSubscriber implements MessageListener {
 				try {
 					session.sendMessage(new TextMessage(json));
 				} catch (Exception e) {
-					e.printStackTrace();
+					logger.error("Error sending message to WebSocket session", e);
 				}
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			logger.error("Error processing Redis message", e);
 		}
 	}
 }

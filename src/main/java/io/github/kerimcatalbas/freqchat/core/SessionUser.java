@@ -1,20 +1,3 @@
 package io.github.kerimcatalbas.freqchat.core;
-
-public class SessionUser {
-
-    private final String id;
-    private final String name;
-
-    public SessionUser(String id, String name) {
-        this.id = id;
-        this.name = name;
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
+public record SessionUser(String id, String name) {
 }
