@@ -41,6 +41,10 @@ public class ChatMessage {
         this.content = content;
     }
 
+	/**
+	 * Used by Jackson for JSON serialization.
+	 */
+	@SuppressWarnings("unused")
 	public java.util.List<String> getUsers() {
 		return users;
 	}
@@ -49,6 +53,10 @@ public class ChatMessage {
 		this.users = users;
 	}
 
+	/**
+	 * Used by Jackson for JSON serialization.
+	 */
+	@SuppressWarnings("unused")
 	public Long getTimestamp() {
 		return timestamp;
 	}

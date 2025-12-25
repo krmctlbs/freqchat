@@ -67,6 +67,8 @@ docker-compose up -d app
 
 ## Configuration
 
+### Redis Configuration
+
 The application uses Redis for pub/sub messaging. Configure Redis connection in `application.properties`:
 
 ```properties
@@ -78,6 +80,24 @@ For local development without Docker, set:
 ```properties
 spring.redis.host=localhost
 ```
+
+### Banned Words Dictionary
+
+The profanity filter uses an external dictionary file to keep banned words out of the source code. This file is gitignored for privacy and customization.
+
+**Setup:**
+
+2. Customize `banned-words.dict` as needed for your deployment.
+
+**File Format:**
+
+- One word or pattern per line
+- Lines starting with `#` are comments and ignored
+- Simple words are automatically wrapped with word boundaries
+- Lines starting with `regex:` are treated as full regex patterns 
+
+
+**Note:** The `banned-words.dict` file is gitignored and will not appear in your repository. 
 
 ## Development
 

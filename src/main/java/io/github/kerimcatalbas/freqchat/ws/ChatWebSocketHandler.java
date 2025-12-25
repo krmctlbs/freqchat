@@ -8,12 +8,20 @@ import io.github.kerimcatalbas.freqchat.core.FrequencyManager;
 import io.github.kerimcatalbas.freqchat.core.MessageType;
 import io.github.kerimcatalbas.freqchat.core.NicknameGenerator;
 import io.github.kerimcatalbas.freqchat.core.SessionUser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +31,7 @@ import java.util.regex.Pattern;
 @Component
 public class ChatWebSocketHandler extends TextWebSocketHandler {
 
+    private static final Logger logger = LoggerFactory.getLogger(ChatWebSocketHandler.class);
     private final FrequencyManager frequencyManager;
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -35,42 +44,70 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 	private final Map<String, Long> mutedUntil = new ConcurrentHashMap<>();
 	private static final long MUTE_DURATION_MS = 10_000L;
 
-	// Simple keyword/regex list (Turkish + English common profanity)
-	// Note: In production, it would be better to feed this list from config.
-	private final List<Pattern> bannedPatterns = List.of(
-			// English
-			Pattern.compile("\\bass\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\basshole\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bshit\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bfuck\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bfucking\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bmotherfucker\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bson of a bitch\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bbitch\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bslut\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bdick\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\bcock\\b", Pattern.CASE_INSENSITIVE),
-
-			// Turkish (various variations)
-			Pattern.compile("\\bamk\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("\\baq\\b", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("orospu", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("piç", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("s\\s*k\\s*i\\s*m", Pattern.CASE_INSENSITIVE), // s*k*m variations
-			Pattern.compile("sikerim", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("siktir", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("yarrak", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("gavur", Pattern.CASE_INSENSITIVE), // can be removed if desired
-			Pattern.compile("salak", Pattern.CASE_INSENSITIVE),
-			Pattern.compile("aptal", Pattern.CASE_INSENSITIVE)
-	);
+	// Banned patterns loaded from banned-words.dict file
+	private final List<Pattern> bannedPatterns = loadBannedPatterns();
 
     public ChatWebSocketHandler(FrequencyManager frequencyManager) {
         this.frequencyManager = frequencyManager;
     }
 
+	/**
+	 * Loads banned word patterns from banned-words.dict file.
+	 * Falls back to empty list if file is not found.
+	 * Format:
+	 * - Lines starting with '#' are comments.
+	 * - Lines starting with 'regex:' are treated as full regex patterns.
+	 * - Other lines are treated as simple words (wrapped with word boundaries).
+	 */
+	private List<Pattern> loadBannedPatterns() {
+		List<Pattern> patterns = new ArrayList<>();
+		
+		try {
+			InputStream inputStream = getClass().getClassLoader()
+					.getResourceAsStream("banned-words.dict");
+			
+			if (inputStream == null) {
+				logger.warn("banned-words.dict not found. Using empty banned words list.");
+				return patterns;
+			}
+			
+			try (BufferedReader reader = new BufferedReader(
+					new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+				
+				String line;
+				while ((line = reader.readLine()) != null) {
+					line = line.trim();
+					
+					// Skip empty lines and comments
+					if (line.isEmpty() || line.startsWith("#")) {
+						continue;
+					}
+					
+					// Handle regex patterns
+					if (line.startsWith("regex:")) {
+						String regex = line.substring(6).trim();
+						if (!regex.isEmpty()) {
+							patterns.add(Pattern.compile(regex, Pattern.CASE_INSENSITIVE));
+						}
+					} else {
+						// Simple word - wrap with word boundaries
+						String escaped = Pattern.quote(line);
+						patterns.add(Pattern.compile("\\b" + escaped + "\\b", Pattern.CASE_INSENSITIVE));
+					}
+				}
+			}
+			
+			logger.info("✅ Loaded {} banned word patterns from banned-words.dict", patterns.size());
+			
+		} catch (Exception e) {
+			logger.error("❌ Error loading banned-words.dict: {}", e.getMessage(), e);
+		}
+		
+		return patterns;
+	}
+
     @Override
-    protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+    protected void handleTextMessage(@NonNull WebSocketSession session, @NonNull TextMessage message) {
         try {
             ChatMessage msg =
                     mapper.readValue(message.getPayload(), ChatMessage.class);
@@ -82,7 +119,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error handling text message", e);
         }
     }
 
@@ -93,7 +130,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
 		String username;
 		if (existing != null) {
-			username = existing.getName();
+			username = existing.name();
 		} else {
 			username = msg.getUser();
 			if (username == null || username.isBlank()) {
@@ -135,7 +172,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 		session.sendMessage(new TextMessage(json));
 
 		// If on another frequency, leave it first
-		if (currentFreq != null && !currentFreq.equals(freq)) {
+		if (currentFreq != null) {
 			frequencyManager.removeSession(session);
 		}
 
@@ -150,7 +187,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 (SessionUser) session.getAttributes().get("user");
 
         if (user == null) {
-            System.out.println("❌ User not found in session");
+            logger.warn("❌ User not found in session");
             return;
         }
 
@@ -179,20 +216,18 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         if (content == null || content.trim().isEmpty()) {
             return;
         }
-        if (content != null) {
-            boolean bad = bannedPatterns.stream().anyMatch(p -> p.matcher(content).find());
-            if (bad) {
-                long until = now + MUTE_DURATION_MS;
-                mutedUntil.put(sessionId, until);
+        boolean bad = bannedPatterns.stream().anyMatch(p -> p.matcher(content).find());
+        if (bad) {
+            long until = now + MUTE_DURATION_MS;
+            mutedUntil.put(sessionId, until);
 
-                ChatMessage warn = new ChatMessage();
-                warn.setType(MessageType.SYSTEM);
-                warn.setContent("Message blocked by moderation. You are muted for 10 seconds.");
-                warn.setTimestamp(now);
-                String json = mapper.writeValueAsString(warn);
-                session.sendMessage(new TextMessage(json));
-                return;
-            }
+            ChatMessage warn = new ChatMessage();
+            warn.setType(MessageType.SYSTEM);
+            warn.setContent("Message blocked by moderation. You are muted for 10 seconds.");
+            warn.setTimestamp(now);
+            String json = mapper.writeValueAsString(warn);
+            session.sendMessage(new TextMessage(json));
+            return;
         }
 
         // rate limiting: max 3 messages per second per user
@@ -216,20 +251,20 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         }
 
         // CRITICAL: set user + frequency + timestamp
-        msg.setUser(user.getName());
+        msg.setUser(user.name());
         String frequency = frequencyManager.getFrequency(session);
         msg.setFrequency(frequency);
         msg.setTimestamp(now);
 
         if (frequency != null) {
-            frequencyManager.broadcast(frequency, msg);
+            frequencyManager.broadcast(msg);
         }
     }
 
 
     @Override
-    public void afterConnectionClosed(WebSocketSession session,
-                                      org.springframework.web.socket.CloseStatus status) {
+    public void afterConnectionClosed(@NonNull WebSocketSession session,
+                                      @NonNull org.springframework.web.socket.CloseStatus status) {
         frequencyManager.removeSession(session);
         messageTimestamps.remove(session.getId());
     }

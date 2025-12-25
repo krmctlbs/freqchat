@@ -37,3 +37,7 @@ build/
 .env.local
 .env.*.local
 *.env
+
+### Banned words dictionary ###
+banned-words.dict
+src/main/resources/banned-words.dict
