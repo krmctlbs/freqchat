@@ -2,6 +2,8 @@
 
 A real-time frequency-based chat application built with Spring Boot and WebSocket. Users can join different frequency channels (87.0 - 108.0 MHz) and chat with others on the same frequency.
 
+<img width="1152" height="766" alt="freqchat-display" src="https://github.com/user-attachments/assets/69a4bb9e-4efb-4bf6-88b3-2353f9973f26" />
+
 ## Features
 
 - **Frequency-based Channels**: Join any frequency between 87.0 and 108.0 MHz
